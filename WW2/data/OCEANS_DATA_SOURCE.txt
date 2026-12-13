@@ -1,0 +1,1 @@
+Marine boundaries: Flanders Marine Institute (2018), IHO Sea Areas v3, Marine Regions, https://doi.org/10.14284/323. Source data redistributed under CC BY 4.0. The project adapts and translates feature names.
