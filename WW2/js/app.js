@@ -134,8 +134,8 @@ function buildWater(){
   fc.features.forEach(function(ft){
     if(!ft||!ft.geometry||!allowed[ft.properties&&ft.properties.featurecla])return;
     var p=ft.properties||{},cls=p.featurecla,ru=p.name_ru||p.name||"Морская территория";
-    var key=ru+"|"+cls,g=groups[key];
-    if(!g){g=groups[key]={name:ru,en:[],cls:cls,scale:+p.scalerank||0,rings:[]};list.push(g)}
+    var enName=p.name||ru,aliases={"North Pacific Ocean":"Северная часть Тихого океана","South Pacific Ocean":"Южная часть Тихого океана","North Atlantic Ocean":"Северная Атлантика","South Atlantic Ocean":"Южная Атлантика"},displayName=aliases[enName]||ru;var key=enName+"|"+cls,g=groups[key];
+    if(!g){g=groups[key]={name:displayName,en:[],cls:cls,scale:+p.scalerank||0,rings:[]};list.push(g)}
     if(p.name&&g.en.indexOf(p.name)<0)g.en.push(p.name);
     g.scale=Math.max(g.scale,+p.scalerank||0);
     var polys=ft.geometry.type==="Polygon"?[ft.geometry.coordinates]:ft.geometry.coordinates;
@@ -158,7 +158,7 @@ function buildWater(){
     var t=g.cls==="ocean"?"o":(g.cls==="strait"||g.cls==="channel"?"s":"m");
     var kind=t==="o"?"Океаническая зона":t==="s"?"Стратегический пролив":
       (g.cls==="bay"||g.cls==="gulf"?"Залив":g.cls==="fjord"?"Фьорд":g.cls==="sound"?"Пролив / залив":g.cls==="lagoon"?"Лагуна":"Море");
-    var en=g.en.join(" / "),slug=(g.name+"_"+g.cls).toLowerCase().replace(/[^a-z0-9а-яё]+/gi,"_").replace(/^_|_$/g,"");
+    var en=g.en.join(" / "),slug=(en||g.name).toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");
     var id=R.length,hue=190+(i*17%38);
     R.push({n:g.name,t:t,en:en,par:kind,id:"sz_"+slug,kind:kind,nb:[]});
     out+='<path class="r w" data-i="'+id+'" style="--wh:'+hue+'" d="'+path(g.rings)+'"/>';
