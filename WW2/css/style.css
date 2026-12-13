@@ -2,7 +2,7 @@
 --bg:#cfe3f0;--ink:#12202c;--panel:#fbfdff;--mut:#51657a;--line:#fff;--ll:72%;--ls:42%;--wl:72%;--ws:46%;--wstroke:#355f78;--wstroke-muted:#9ab4c3}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#08131f;--ink:#e9f1f8;--panel:#13263a;--mut:#9db2c6;--line:#0b1824;--ll:60%;--ls:68%;--wl:38%;--ws:58%;--wstroke:#a8c6d6;--wstroke-muted:#405e70}}
-:root[data-theme="dark"]{--bg:#08131f;--ink:#e9f1f8;--panel:#13263a;--mut:#9db2c6;--line:#0b1824;--ll:60%;--ls:68%;--wl:38%;--ws:58%}
+:root[data-theme="dark"]{--bg:#08131f;--ink:#e9f1f8;--panel:#13263a;--mut:#9db2c6;--line:#0b1824;--ll:60%;--ls:68%;--wl:38%;--ws:58%;--wstroke:#a8c6d6;--wstroke-muted:#405e70}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:14px/1.35 'Golos Text',system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
 #map{display:block;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 #map:active{cursor:grabbing}
