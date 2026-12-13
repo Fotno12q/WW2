@@ -285,7 +285,8 @@ function buildWater(){
       var id=R.length,slug="sz_"+en.toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");
       var par=/Atlantic/i.test(en)?"Атлантический океан":/Pacific/i.test(en)?"Тихий океан":/Indian/i.test(en)?"Индийский океан":/Arctic|Barents|Greenland|Kara|Laptev|Chukchi|Beaufort|Baffin|Labrador|Hudson|Lincoln|White Sea/i.test(en)?"Северный Ледовитый океан":/Southern|Scotia|Weddell|Ross/i.test(en)?"Южный океан":"Мировой океан";
       R.push({n:name,t:t,en:en,par:par,id:slug,kind:t==="o"?"Океаническая зона":t==="s"?"Стратегический пролив":/Gulf|Bay/i.test(en)?"Залив":"Море",nb:[]});
-      out+='<path class="r w" data-i="'+id+'" d="'+path(rings)+'"/>';
+      var shade=((R.length%7)-3)*2;
+      out+='<path class="r w" data-i="'+id+'" style="--c:hsl(205 52% calc(var(--wl) + '+shade+'%))" d="'+path(rings)+'"/>';
     });
     document.getElementById("lw").innerHTML=out;
   }).catch(function(e){

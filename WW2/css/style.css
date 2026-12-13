@@ -11,7 +11,7 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:14px/1
 /* В режиме морей суша остаётся ориентиром, но не перехватывает выбор морских зон. */
 .water-mode #lc{opacity:.18;pointer-events:none}
 .water-mode #lw,.water-mode #lb{opacity:1}
-.w{--c:hsl(205 55% var(--wl));fill:var(--c);stroke:var(--c);stroke-width:1px}
+.w{--c:hsl(205 52% var(--wl));fill:var(--c);stroke:hsl(205 45% calc(var(--wl) - 13%));stroke-width:.75px}
 .wb{fill:hsl(205 55% var(--wl));pointer-events:none}
 .has .wb{fill:hsl(205 18% var(--wl))}
 .l.sel{fill:hsl(var(--h) 95% var(--ls));stroke:var(--ink);stroke-width:2.2px}
