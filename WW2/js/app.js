@@ -269,22 +269,34 @@ function buildWater(){
   var n=REGS.length,cap=new Int32Array(n);
   REGS.forEach(function(r,ri){cap[ri]=r.cap});
   var lab=new Int16Array(N).fill(-1),dist=new Int32Array(N).fill(1e9),bk=[];
-  function free(px,py){for(var r=0;r<=4;r++)for(var dy=-r;dy<=r;dy++)for(var dx=-r;dx<=r;dx++){var x=px+dx,y=py+dy;if(x>=0&&y>=0&&x<W&&y<H&&!blk[y*W+x])return y*W+x}return -1}
+  // Ищем ближайший свободный водный пиксель, а не первый попавшийся
+  // в квадрате: порядок обхода раньше смещал опорные точки к северо-западу.
+  function free(px,py){
+    var best=-1,bd=1e9;
+    for(var dy=-4;dy<=4;dy++)for(var dx=-4;dx<=4;dx++){
+      var x=px+dx,y=py+dy,d2=dx*dx+dy*dy;
+      if(d2>16||d2>=bd||x<0||y<0||x>=W||y>=H)continue;
+      if(!blk[y*W+x]){best=y*W+x;bd=d2}
+    }
+    return best;
+  }
   REGS.forEach(function(w,ri){
     var a=w.a;
     for(var q=0;q<a.length;q+=2){var s=free(Math.round((a[q]+180)*S-.5),Math.round((90-a[q+1])*S-.5));if(s>=0&&dist[s]!==0){dist[s]=0;lab[s]=ri;(bk[0]||(bk[0]=[])).push(s)}}
   });
-  var DX=[1,-1,0,0,1,1,-1,-1],DY=[0,0,1,-1,1,-1,1,-1],DC=[10,10,10,10,14,14,14,14];
+  var DX=[1,-1,0,0,1,1,-1,-1],DY=[0,0,1,-1,1,-1,1,-1];
   for(var d=0;d<bk.length;d++){
     var qd=bk[d];if(!qd)continue;
     for(var qi=0;qi<qd.length;qi++){
       p=qd[qi];if(dist[p]!==d)continue;
-      var x=p%W,y=(p/W)|0,l=lab[p],cl=cap[l],rl=REGS[l];
+      var x=p%W,y=(p/W)|0,l=lab[p],cl=cap[l],rl=REGS[l],hc=Math.max(2,Math.round(10*Math.cos((90-(y+.5)/S)*Math.PI/180)));
       for(var k=0;k<8;k++){
         var nx=x+DX[k],ny=y+DY[k];if(nx<0||ny<0||nx>=W||ny>=H)continue;
         var np=ny*W+nx;if(blk[np])continue;
         if(k>3&&(blk[y*W+nx]||blk[ny*W+x]))continue;
-        var nd=d+DC[k];if(cl&&nd>cl)continue;if(rl.P&&!inS(rl,nx,ny))continue;
+        // Геодезическая поправка: на широтах один градус долготы короче.
+        var step=k<2?hc:k<4?10:Math.round(Math.hypot(hc,10));
+        var nd=d+step;if(cl&&nd>cl)continue;if(rl.P&&!inS(rl,nx,ny))continue;
         if(nd<dist[np]){dist[np]=nd;lab[np]=l;(bk[nd]||(bk[nd]=[])).push(np)}
       }
     }
@@ -349,7 +361,7 @@ function buildWater(){
     c.closed=vs[0]===vs[vs.length-1];
     for(q=0;q<vs.length;q++)p.push(vs[q]%W1,(vs[q]/W1)|0);
     if(c.R<0||c.L<0){c.pts=dp(p,.01);return}
-    var st=REGS[c.R].t==="s"||REGS[c.L].t==="s",eps=st?.7:.9,it=st?3:2;
+    var st=REGS[c.R].t==="s"||REGS[c.L].t==="s",eps=st?.45:.6,it=1;
     if(c.closed){p=simp(p.slice(0,-2),eps);for(q=0;q<it;q++)p=chaikin(p)}
     else{p=dp(p,eps);for(q=0;q<it;q++)p=chaikinO(p)}
     c.pts=p;
@@ -501,9 +513,10 @@ btn("zr",function(){k=k0;tx=vw/2;ty=vh/2});
 var mb=document.querySelectorAll("#mode button");
 mb.forEach(function(b){b.onclick=function(){
   var m=b.getAttribute("data-m");select(null);
-  document.getElementById("lc").style.display=m=="c"?"":"none";
+  document.getElementById("lc").style.display=(m=="c"||m=="w")?"":"none";
   document.getElementById("lk").style.display=m=="k"?"":"none";
   document.getElementById("lo").style.display=m=="k"?"":"none";
+  svg.classList.toggle("water-mode",m=="w");
   mb.forEach(function(x){x.setAttribute("aria-pressed",x===b)});
 }});
 
