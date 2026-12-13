@@ -226,207 +226,72 @@ function chaikin(r){
   return o;
 }
 function buildWater(){
-  var S=5,W=360*S,H=180*S,N=W*H,i,p;
-  var cv=document.createElement("canvas");cv.width=W;cv.height=H;
-  var cx=cv.getContext("2d",{willReadFrequently:true});
-  cx.setTransform(S,0,0,S,180*S,90*S);cx.fillStyle="#000";
-  landD.forEach(function(d){cx.fill(new Path2D(d),"evenodd")});
-  var im=cx.getImageData(0,0,W,H).data,blk=new Uint8Array(N);
-  for(i=0;i<N;i++)if(im[i*4+3]>40)blk[i]=1;
-  var lnd=new Uint8Array(blk);
-  // участки: океаны (по частям), моря, затем проливы
-  var REGS=WR.map(function(w){return {n:w[0],t:w[1],a:w[2].split(",").map(Number),cap:0}});
-  var WL=WALLS.split(";"),axes=[];
-  ST.forEach(function(s){
-    var a=s[1].split(",").map(Number),rad=s[2],P=[],q,L=0,segL=[];
-    for(q=0;q<a.length;q+=2)P.push([a[q],a[q+1]]);
-    for(q=0;q+1<P.length;q++){var l=Math.hypot(P[q+1][0]-P[q][0],P[q+1][1]-P[q][1]);segL.push(l);L+=l}
-    var at=function(t){var acc=0;for(var i=0;i<segL.length;i++){if(t<=acc+segL[i]||i===segL.length-1){var u=segL[i]?(t-acc)/segL[i]:0;return [P[i][0]+(P[i+1][0]-P[i][0])*u,P[i][1]+(P[i+1][1]-P[i][1])*u]}acc+=segL[i]}};
-    var pts=[],m;
-    if(L<=.9){m=at(L/2);pts.push(m[0],m[1])}else for(var t=.45;t<=L-.45+1e-9;t+=.2){m=at(t);pts.push(m[0],m[1])}
-    if(!s[3])[[P[0],P[1]],[P[P.length-1],P[P.length-2]]].forEach(function(e){
-      var dx=e[0][0]-e[1][0],dy=e[0][1]-e[1][1],ln=Math.hypot(dx,dy)||1,nx=-dy/ln,ny=dx/ln,hh=rad+.7;
-      WL.push([e[0][0]-nx*hh,e[0][1]-ny*hh,e[0][0]+nx*hh,e[0][1]+ny*hh].join(","));
+  // Морские полигоны взяты из IHO Sea Areas (Marine Regions), а не генерируются
+  // из набора случайно распределённых точек. Соседние моря имеют общие реальные границы.
+  fetch("data/oceans-seas.geo.json").then(function(r){
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    return r.json();
+  }).then(function(fc){
+    var ru={
+      "Rio de La Plata":"Ла-Плата","Bass Strait":"Бассов пролив","Great Australian Bight":"Большой Австралийский залив",
+      "Tasman Sea":"Тасманово море","Mozambique Channel":"Мозамбикский пролив","Savu Sea":"Море Саву",
+      "Timor Sea":"Тиморское море","Bali Sea":"Балийское море","Coral Sea":"Коралловое море","Flores Sea":"Море Флорес",
+      "Solomon Sea":"Соломоново море","Arafura Sea":"Арафурское море","Gulf of Boni":"Залив Бони","Java Sea":"Яванское море",
+      "Ceram Sea":"Серамское море","Bismarck Sea":"Бисмарково море","Banda Sea":"Бандское море","Gulf of California":"Калифорнийский залив",
+      "Bay of Fundy":"Залив Фанди","Strait of Gibraltar":"Гибралтарский пролив","Alboran Sea":"Море Альборан",
+      "Caribbean Sea":"Карибское море","Gulf of Alaska":"Залив Аляска","Bering Sea":"Берингово море",
+      "Chukchi Sea":"Чукотское море","Beaufort Sea":"Море Бофорта","Labrador Sea":"Лабрадорское море",
+      "Hudson Strait":"Гудзонов пролив","Davis Strait":"Девисов пролив","Baffin Bay":"Баффинов залив",
+      "Lincoln Sea":"Море Линкольна","Bristol Channel":"Бристольский залив","Irish Sea and St. George's Channel":"Ирландское море",
+      "Inner Seas off the West Coast of Scotland":"Внутренние моря у западного побережья Шотландии",
+      "Gulf of Aden":"Аденский залив","Gulf of Oman":"Оманский залив","Red Sea":"Красное море",
+      "Gulf of Aqaba":"Залив Акаба","Persian Gulf":"Персидский залив","Ionian Sea":"Ионическое море",
+      "Tyrrhenian Sea":"Тирренское море","Adriatic Sea":"Адриатическое море","Gulf of Suez":"Суэцкий залив",
+      "Mediterranean Sea - Eastern Basin":"Восточная часть Средиземного моря","Aegean Sea":"Эгейское море",
+      "Sea of Marmara":"Мраморное море","Singapore Strait":"Сингапурский пролив","Celebes Sea":"Море Сулавеси",
+      "Malacca Strait":"Малаккский пролив","Sulu Sea":"Море Сулу","Gulf of Thailand":"Сиамский залив",
+      "Eastern China Sea":"Восточно-Китайское море","Seto Naikai or Inland Sea":"Внутреннее Японское море",
+      "Philippine Sea":"Филиппинское море","Yellow Sea":"Жёлтое море","Gulf of Riga":"Рижский залив",
+      "Baltic Sea":"Балтийское море","Gulf of Finland":"Финский залив","Gulf of Bothnia":"Ботнический залив",
+      "White Sea":"Белое море","East Siberian Sea":"Восточно-Сибирское море","South Atlantic Ocean":"Южная Атлантика",
+      "Southern Ocean":"Южный океан","South Pacific Ocean":"Южная часть Тихого океана","Gulf of Tomini":"Залив Томини",
+      "Makassar Strait":"Макассарский пролив","Halmahera Sea":"Море Хальмахера","Molukka Sea":"Молуккское море",
+      "Indian Ocean":"Индийский океан","Bay of Bengal":"Бенгальский залив","South China Sea":"Южно-Китайское море",
+      "Arabian Sea":"Аравийское море","North Pacific Ocean":"Северная часть Тихого океана",
+      "The Coastal Waters of Southeast Alaska and British Columbia":"Прибрежные воды Аляски и Британской Колумбии",
+      "Gulf of Mexico":"Мексиканский залив","North Atlantic Ocean":"Северная Атлантика",
+      "Gulf of St. Lawrence":"Залив Святого Лаврентия","Balearic (Iberian Sea)":"Балеарское море",
+      "Bay of Biscay":"Бискайский залив","Celtic Sea":"Кельтское море","Mediterranean Sea - Western Basin":"Западная часть Средиземного моря",
+      "Hudson Bay":"Гудзонов залив","The Northwestern Passages":"Северо-Западные проходы","Arctic Ocean":"Северный Ледовитый океан",
+      "English Channel":"Ла-Манш","Barentsz Sea":"Баренцево море","Greenland Sea":"Гренландское море",
+      "North Sea":"Северное море","Andaman or Burma Sea":"Андаманское море","Black Sea":"Чёрное море",
+      "Sea of Azov":"Азовское море","Japan Sea":"Японское море","Sea of Okhotsk":"Охотское море",
+      "Kara Sea":"Карское море","Laptev Sea":"Море Лаптевых","Kattegat":"Каттегат","Laccadive Sea":"Лаккадивское море",
+      "Skagerrak":"Скагеррак","Norwegian Sea":"Норвежское море","Ligurian Sea":"Лигурийское море","Gulf of Guinea":"Гвинейский залив"
+    };
+    var out="";
+    fc.features.forEach(function(ft){
+      if(!ft.geometry)return;
+      var polys=ft.geometry.type==="Polygon"?[ft.geometry.coordinates]:ft.geometry.coordinates;
+      var rings=[];
+      polys.forEach(function(poly){
+        poly.forEach(function(ring){
+          rings180([ring]).forEach(function(x){rings.push(x)});
+        });
+      });
+      if(!rings.length)return;
+      var en=ft.properties.NAME||"Unnamed sea",name=ru[en]||en;
+      var low=en.toLowerCase(),t=/(ocean)$/.test(low)?"o":/(strait|channel|passage)$/.test(low)?"s":"m";
+      var id=R.length,slug="sz_"+en.toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");
+      var par=/Atlantic/i.test(en)?"Атлантический океан":/Pacific/i.test(en)?"Тихий океан":/Indian/i.test(en)?"Индийский океан":/Arctic|Barents|Greenland|Kara|Laptev|Chukchi|Beaufort|Baffin|Labrador|Hudson|Lincoln|White Sea/i.test(en)?"Северный Ледовитый океан":/Southern|Scotia|Weddell|Ross/i.test(en)?"Южный океан":"Мировой океан";
+      R.push({n:name,t:t,en:en,par:par,id:slug,kind:t==="o"?"Океаническая зона":t==="s"?"Стратегический пролив":/Gulf|Bay/i.test(en)?"Залив":"Море",nb:[]});
+      out+='<path class="r w" data-i="'+id+'" d="'+path(rings)+'"/>';
     });
-    axes.push({P:P,r:rad+.4});
-    REGS.push({n:s[0],t:"s",a:pts,cap:0,P:P,rad:rad});
+    document.getElementById("lw").innerHTML=out;
+  }).catch(function(e){
+    note.textContent="Не удалось загрузить географические границы морей: "+e.message;
+    note.hidden=false;
   });
-  function inS(rg,x,y){var lo=(x+.5)/S-180,la=90-(y+.5)/S;for(var j=0;j+1<rg.P.length;j++)if(dseg(lo,la,rg.P[j],rg.P[j+1])<=rg.rad)return true;return false}
-  function dseg(x,y,a,b){var vx=b[0]-a[0],vy=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*vx+(y-a[1])*vy)/(vx*vx+vy*vy||1)));return Math.hypot(x-a[0]-t*vx,y-a[1]-t*vy)}
-  REGS.forEach(function(rg){
-    if(rg.t==="s")return;var b=[];
-    for(var q=0;q<rg.a.length;q+=2){
-      var near=axes.some(function(ax){for(var j=0;j+1<ax.P.length;j++)if(dseg(rg.a[q],rg.a[q+1],ax.P[j],ax.P[j+1])<ax.r)return true;return false});
-      if(!near)b.push(rg.a[q],rg.a[q+1]);
-    }
-    rg.a=b;
-  });
-  cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,W,H);
-  cx.setTransform(S,0,0,S,180*S,90*S);cx.strokeStyle="#000";cx.lineWidth=1.3/S;cx.lineCap="round";
-  WL.forEach(function(w){var a=w.split(",").map(Number);cx.beginPath();cx.moveTo(a[0],-a[1]);for(var q=2;q<a.length;q+=2)cx.lineTo(a[q],-a[q+1]);cx.stroke()});
-  im=cx.getImageData(0,0,W,H).data;
-  for(i=0;i<N;i++)if(im[i*4+3]>30)blk[i]=1;
-  var n=REGS.length,cap=new Int32Array(n);
-  REGS.forEach(function(r,ri){cap[ri]=r.cap});
-  var lab=new Int16Array(N).fill(-1),dist=new Int32Array(N).fill(1e9),bk=[];
-  // Ищем ближайший свободный водный пиксель, а не первый попавшийся
-  // в квадрате: порядок обхода раньше смещал опорные точки к северо-западу.
-  function free(px,py){
-    var best=-1,bd=1e9;
-    for(var dy=-4;dy<=4;dy++)for(var dx=-4;dx<=4;dx++){
-      var x=px+dx,y=py+dy,d2=dx*dx+dy*dy;
-      if(d2>16||d2>=bd||x<0||y<0||x>=W||y>=H)continue;
-      if(!blk[y*W+x]){best=y*W+x;bd=d2}
-    }
-    return best;
-  }
-  REGS.forEach(function(w,ri){
-    var a=w.a;
-    for(var q=0;q<a.length;q+=2){var s=free(Math.round((a[q]+180)*S-.5),Math.round((90-a[q+1])*S-.5));if(s>=0&&dist[s]!==0){dist[s]=0;lab[s]=ri;(bk[0]||(bk[0]=[])).push(s)}}
-  });
-  var DX=[1,-1,0,0,1,1,-1,-1],DY=[0,0,1,-1,1,-1,1,-1];
-  for(var d=0;d<bk.length;d++){
-    var qd=bk[d];if(!qd)continue;
-    for(var qi=0;qi<qd.length;qi++){
-      p=qd[qi];if(dist[p]!==d)continue;
-      var x=p%W,y=(p/W)|0,l=lab[p],cl=cap[l],rl=REGS[l],hc=Math.max(2,Math.round(10*Math.cos((90-(y+.5)/S)*Math.PI/180)));
-      for(var k=0;k<8;k++){
-        var nx=x+DX[k],ny=y+DY[k];if(nx<0||ny<0||nx>=W||ny>=H)continue;
-        var np=ny*W+nx;if(blk[np])continue;
-        if(k>3&&(blk[y*W+nx]||blk[ny*W+x]))continue;
-        // Геодезическая поправка: на широтах один градус долготы короче.
-        var step=k<2?hc:k<4?10:Math.round(Math.hypot(hc,10));
-        var nd=d+step;if(cl&&nd>cl)continue;if(rl.P&&!inS(rl,nx,ny))continue;
-        if(nd<dist[np]){dist[np]=nd;lab[np]=l;(bk[nd]||(bk[nd]=[])).push(np)}
-      }
-    }
-    bk[d]=null;
-  }
-  // подложить воду под всю сушу, стены и узкие щели: каждый пиксель карты получает ближайший участок воды
-  var qa=new Int32Array(N),qh=0,qt=0;
-  for(p=0;p<N;p++){
-    if(lab[p]<0)continue;
-    var px=p%W,py=(p/W)|0;
-    if((px>0&&lab[p-1]<0)||(px<W-1&&lab[p+1]<0)||(py>0&&lab[p-W]<0)||(py<H-1&&lab[p+W]<0))qa[qt++]=p;
-  }
-  while(qh<qt){
-    p=qa[qh++];var px2=p%W,py2=(p/W)|0,lv=lab[p],np2;
-    if(px2>0&&lab[np2=p-1]<0){lab[np2]=lv;qa[qt++]=np2}
-    if(px2<W-1&&lab[np2=p+1]<0){lab[np2]=lv;qa[qt++]=np2}
-    if(py2>0&&lab[np2=p-W]<0){lab[np2]=lv;qa[qt++]=np2}
-    if(py2<H-1&&lab[np2=p+W]<0){lab[np2]=lv;qa[qt++]=np2}
-  }
-  (function(){var f={};REGS.forEach(function(r,j){if(r.t==="s")return;if(f[r.n]===undefined){f[r.n]=j;return}var b=f[r.n];for(var q=0;q<N;q++)if(lab[q]===j)lab[q]=b})})();
-  // контуры: общие цепочки границ; обе соседние области берут одну и ту же геометрию, поэтому щелей нет
-  var W1=W+1,cnt=new Int32Array(n),EV=[],ER=[],EL=[],deg=new Map(),CH=[];
-  for(i=0;i<N;i++)if(lab[i]>=0)cnt[lab[i]]++;
-  function lb2(x,y){return x<0||y<0||x>=W||y>=H?-1:lab[y*W+x]}
-  function addE(x0,y0,x1,y1,r,l){
-    var u=y0*W1+x0,v=y1*W1+x1,id=ER.length,a,b;
-    ER.push(r);EL.push(l);EV.push(u,v);
-    a=deg.get(u);if(!a)deg.set(u,a=[]);a.push(id);
-    b=deg.get(v);if(!b)deg.set(v,b=[]);b.push(id);
-  }
-  for(var yy=0;yy<=H;yy++)for(var xx=0;xx<=W;xx++){
-    var c0=lb2(xx,yy),ca=lb2(xx,yy-1),cw=lb2(xx-1,yy);
-    if(xx<W&&ca!==c0)addE(xx,yy,xx+1,yy,c0,ca);
-    if(yy<H&&cw!==c0)addE(xx,yy,xx,yy+1,cw,c0);
-  }
-  var used=new Uint8Array(ER.length);
-  function brk(v){var x=v%W1,y=(v/W1)|0;return deg.get(v).length!==2||((x===0||x===W)&&(y===0||y===H))}
-  function walk(e0,v0){
-    var vs=[v0],e=e0,v=v0,fw=EV[2*e0]===v0;
-    for(;;){
-      used[e]=1;
-      v=EV[2*e]===v?EV[2*e+1]:EV[2*e];vs.push(v);
-      if(brk(v)||v===v0)break;
-      var l=deg.get(v);e=l[0]===e?l[1]:l[0];
-      if(used[e])break;
-    }
-    CH.push({vs:vs,R:fw?ER[e0]:EL[e0],L:fw?EL[e0]:ER[e0]});
-  }
-  deg.forEach(function(l,v){if(brk(v))l.forEach(function(e){if(!used[e])walk(e,v)})});
-  for(var e=0;e<ER.length;e++)if(!used[e])walk(e,EV[2*e]);
-  function chaikinO(r){
-    var nn=r.length/2;if(nn<3)return r;
-    var o=[r[0],r[1]];
-    for(var i=0;i<nn-1;i++){var x0=r[2*i],y0=r[2*i+1],x1=r[2*i+2],y1=r[2*i+3];o.push(.75*x0+.25*x1,.75*y0+.25*y1,.25*x0+.75*x1,.25*y0+.75*y1)}
-    o.push(r[2*nn-2],r[2*nn-1]);return o;
-  }
-  function rev(p){var o=[];for(var i=p.length-2;i>=0;i-=2)o.push(p[i],p[i+1]);return o}
-  function deg2(p){var o=[];for(var z=0;z<p.length;z+=2)o.push(p[z]/S-180,90-p[z+1]/S);return o}
-  // каждая цепочка сглаживается один раз; концы (стыки и углы карты) остаются на месте
-  CH.forEach(function(c){
-    var vs=c.vs,p=[],q;
-    c.closed=vs[0]===vs[vs.length-1];
-    for(q=0;q<vs.length;q++)p.push(vs[q]%W1,(vs[q]/W1)|0);
-    if(c.R<0||c.L<0){c.pts=dp(p,.01);return}
-    var st=REGS[c.R].t==="s"||REGS[c.L].t==="s",eps=st?.45:.6,it=1;
-    if(c.closed){p=simp(p.slice(0,-2),eps);for(q=0;q<it;q++)p=chaikin(p)}
-    else{p=dp(p,eps);for(q=0;q<it;q++)p=chaikinO(p)}
-    c.pts=p;
-  });
-  var RP=[];for(i=0;i<n;i++)RP.push(null);
-  CH.forEach(function(c){[c.R,c.L].forEach(function(r){
-    if(r<0)return;
-    var m=RP[r]||(RP[r]={rings:[],at:new Map(),all:[]});
-    if(c.closed){m.rings.push(c.pts);return}
-    var pc={s:c.vs[0],t:c.vs[c.vs.length-1],p:c.pts,u:0};
-    m.all.push(pc);
-    [pc.s,pc.t].forEach(function(v){var l=m.at.get(v);if(l)l.push(pc);else m.at.set(v,[pc])});
-  })});
-  function trace(m){
-    m.all.forEach(function(a){
-      if(a.u)return;a.u=1;
-      var ring=a.p.slice(),v0=a.s,cur=a.t;
-      while(cur!==v0){
-        var l=m.at.get(cur),nx=null;
-        for(var q=0;q<l.length;q++)if(!l[q].u){nx=l[q];break}
-        if(!nx)break;
-        nx.u=1;
-        var f=nx.s===cur;
-        ring=ring.concat((f?nx.p:rev(nx.p)).slice(2));cur=f?nx.t:nx.s;
-      }
-      m.rings.push(ring);
-    });
-  }
-  var order=[];for(i=0;i<n;i++)if(cnt[i]>0&&RP[i])order.push(i);
-  order.sort(function(a,b){return cnt[b]-cnt[a]});
-  var out='<rect class="wb" x="-180" y="'+(-pj(90))+'" width="360" height="'+(2*pj(90))+'"/>',rid=new Int32Array(n).fill(-1);
-  order.forEach(function(r){
-    trace(RP[r]);
-    var rings=RP[r].rings.filter(function(x){return x.length>=6}).map(deg2);
-    if(!rings.length)return;
-    var id=R.length;R.push({n:REGS[r].n,t:REGS[r].t});rid[r]=id;
-    out+='<path class="r w" data-i="'+id+'" d="'+path(rings)+'"/>';
-  });
-  // границы строятся из тех же цепочек: чёрные между разными водоёмами, скрытые между частями одного океана
-  var BP={},bout="";
-  CH.forEach(function(c){
-    if(c.R<0||c.L<0||rid[c.R]<0||rid[c.L]<0)return;
-    var lo=Math.min(c.R,c.L),hi=Math.max(c.R,c.L),key=lo*n+hi,o=BP[key]||(BP[key]={a:lo,b:hi,d:""});
-    o.d+=path([deg2(c.pts)],!c.closed);
-  });
-  Object.keys(BP).forEach(function(key){
-    var o=BP[key];
-    bout+='<path class="'+(REGS[o.a].n===REGS[o.b].n?"ip":"bd")+'" data-a="'+rid[o.a]+'" data-b="'+rid[o.b]+'" d="'+o.d+'"/>';
-  });
-  document.getElementById("lw").innerHTML=out;
-  // ---- данные морских территорий: ID, английское название, родительский океан, тип, соседи ----
-  var ZM={};"Северо-Западная часть Тихого океана|Northwest Pacific|Тихий океан;Северная часть Тихого океана|North Pacific|Тихий океан;Филиппинское море|Philippine Sea|Тихий океан;Центральная часть Тихого океана|Central Pacific|Тихий океан;Юго-Восточная часть Тихого океана|Southeast Pacific|Тихий океан;Южная часть Тихого океана|South Pacific|Тихий океан;Юго-Западная часть Тихого океана|Southwest Pacific|Тихий океан;Северная Атлантика|North Atlantic|Атлантический океан;Северо-Восточная Атлантика|Northeast Atlantic|Атлантический океан;Западная тропическая Атлантика|Western Tropical Atlantic|Атлантический океан;Восточная тропическая Атлантика|Eastern Tropical Atlantic|Атлантический океан;Южная Атлантика|South Atlantic|Атлантический океан;Юго-Восточная Атлантика|Southeast Atlantic|Атлантический океан;Юго-Западная часть Индийского океана|Southwest Indian Ocean|Индийский океан;Центральная часть Индийского океана|Central Indian Ocean|Индийский океан;Южная часть Индийского океана|South Indian Ocean|Индийский океан;Юго-Восточная часть Индийского океана|Southeast Indian Ocean|Индийский океан;Тиморское море|Timor Sea|Индийский океан;Море Уэдделла|Weddell Sea|Южный океан;Море Содружества|Cooperation Sea|Южный океан;Море Росса|Ross Sea|Южный океан;Средиземное море|Mediterranean Sea|Атлантический океан;Адриатическое море|Adriatic Sea|Атлантический океан;Ионическое море|Ionian Sea|Атлантический океан;Тирренское море|Tyrrhenian Sea|Атлантический океан;Эгейское море|Aegean Sea|Атлантический океан;Чёрное море|Black Sea|Атлантический океан;Азовское море|Sea of Azov|Атлантический океан;Каспийское море|Caspian Sea|Внутренний водоём;Красное море|Red Sea|Индийский океан;Аденский залив|Gulf of Aden|Индийский океан;Персидский залив|Persian Gulf|Индийский океан;Аравийское море|Arabian Sea|Индийский океан;Бенгальский залив|Bay of Bengal|Индийский океан;Андаманское море|Andaman Sea|Индийский океан;Южно-Китайское море|South China Sea|Тихий океан;Яванское море|Java Sea|Тихий океан;Восточно-Китайское море|East China Sea|Тихий океан;Жёлтое море|Yellow Sea|Тихий океан;Японское море|Sea of Japan|Тихий океан;Охотское море|Sea of Okhotsk|Тихий океан;Берингово море|Bering Sea|Тихий океан;Балтийское море|Baltic Sea|Атлантический океан;Северное море|North Sea|Атлантический океан;Ирландское море|Irish Sea|Атлантический океан;Норвежское море|Norwegian Sea|Атлантический океан;Гренландское море|Greenland Sea|Северный Ледовитый океан;Баренцево море|Barents Sea|Северный Ледовитый океан;Белое море|White Sea|Северный Ледовитый океан;Карское море|Kara Sea|Северный Ледовитый океан;Море Лаптевых|Laptev Sea|Северный Ледовитый океан;Восточно-Сибирское море|East Siberian Sea|Северный Ледовитый океан;Чукотское море|Chukchi Sea|Северный Ледовитый океан;Море Бофорта|Beaufort Sea|Северный Ледовитый океан;Гудзонов залив|Hudson Bay|Северный Ледовитый океан;Баффинов залив|Baffin Bay|Северный Ледовитый океан;Мексиканский залив|Gulf of Mexico|Атлантический океан;Карибское море|Caribbean Sea|Атлантический океан;Калифорнийский залив|Gulf of California|Тихий океан;Лабрадорское море|Labrador Sea|Атлантический океан;Саргассово море|Sargasso Sea|Атлантический океан;Море Скоша|Scotia Sea|Южный океан;Тасманово море|Tasman Sea|Тихий океан;Коралловое море|Coral Sea|Тихий океан;Финский залив|Gulf of Finland|Атлантический океан;Ботнический залив|Gulf of Bothnia|Атлантический океан;Гибралтарский пролив|Strait of Gibraltar|Атлантический океан;Дарданеллы|Dardanelles|Атлантический океан;Босфор|Bosphorus|Атлантический океан;Керченский пролив|Kerch Strait|Атлантический океан;Сицилийский пролив|Strait of Sicily|Атлантический океан;Мессинский пролив|Strait of Messina|Атлантический океан;Ла-Манш|English Channel|Атлантический океан;Эресунн|Oresund|Атлантический океан;Ормузский пролив|Strait of Hormuz|Индийский океан;Баб-эль-Мандебский пролив|Bab-el-Mandeb|Индийский океан;Малаккский пролив|Strait of Malacca|Индийский океан;Тайваньский пролив|Taiwan Strait|Тихий океан;Корейский пролив|Korea Strait|Тихий океан;Цугару|Tsugaru Strait|Тихий океан;Лаперуза|La Perouse Strait|Тихий океан;Татарский пролив|Strait of Tartary|Тихий океан;Берингов пролив|Bering Strait|Северный Ледовитый океан;Гудзонов пролив|Hudson Strait|Северный Ледовитый океан;Девисов пролив|Davis Strait|Северный Ледовитый океан;Датский пролив|Denmark Strait|Атлантический океан;Магелланов пролив|Strait of Magellan|Атлантический океан;пролив Дрейка|Drake Passage|Южный океан;Мозамбикский пролив|Mozambique Channel|Индийский океан;Торресов пролив|Torres Strait|Тихий океан;Бассов пролив|Bass Strait|Тихий океан;Зондский пролив|Sunda Strait|Индийский океан;Ломбокский пролив|Lombok Strait|Индийский океан;Мраморное море|Sea of Marmara|Атлантический океан;Оманский залив|Gulf of Oman|Индийский океан;Гвинейский залив|Gulf of Guinea|Атлантический океан;Скагеррак|Skagerrak|Атлантический океан;Каттегат|Kattegat|Атлантический океан;Большой Бельт|Great Belt|Атлантический океан;Малый Бельт|Little Belt|Атлантический океан".split(";").forEach(function(e){var p=e.split("|");ZM[p[0]]={en:p[1],par:p[2]}});
-  R.forEach(function(r){if(r.t==="c"||r.t==="k")return;var z=ZM[r.n];if(!z)return;
-    r.en=z.en;r.par=z.par;r.id="sz_"+z.en.toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");
-    r.kind=r.t==="s"?"Стратегический пролив":r.t==="o"?"Океаническая зона":/залив/.test(r.n)?"Залив":r.n==="Каспийское море"?"Внутреннее море":"Море";r.nb=[]});
-  (function(){var cn={},key,a,b,i2,x2;
-    function add(l1,l2){if(l1<0||l2<0||l1===l2)return;a=rid[l1];b=rid[l2];if(a===undefined||b===undefined)return;key=a<b?a+"_"+b:b+"_"+a;cn[key]=(cn[key]||0)+1}
-    for(i2=0;i2<N;i2++){if(blk[i2])continue;x2=i2%W;
-      for(var dd=1;dd<=5&&x2+dd<W;dd++){var j3=i2+dd;if(!blk[j3]){add(lab[i2],lab[j3]);break}if(lnd[j3])break}
-      for(dd=1;dd<=5&&i2+dd*W<N;dd++){var j4=i2+dd*W;if(!blk[j4]){add(lab[i2],lab[j4]);break}if(lnd[j4])break}}
-    Object.keys(cn).forEach(function(k2){if(cn[k2]<3)return;var p=k2.split("_"),u=+p[0],v=+p[1];if(R[u].nb&&R[v].nb){R[u].nb.push(v);R[v].nb.push(u)}})})();
-  (function(){var by={};R.forEach(function(r,q){if(r.id)by[r.n]=q});
-    "Гибралтарский пролив:Северо-Восточная Атлантика,Средиземное море;Дарданеллы:Эгейское море,Мраморное море;Босфор:Чёрное море,Мраморное море;Ормузский пролив:Персидский залив,Оманский залив;Оманский залив:Аравийское море;Большой Бельт:Каттегат,Балтийское море;Малый Бельт:Каттегат,Балтийское море;Скагеррак:Северное море,Каттегат;Гвинейский залив:Восточная тропическая Атлантика;Керченский пролив:Азовское море,Чёрное море;Сицилийский пролив:Средиземное море,Ионическое море;Мессинский пролив:Тирренское море,Ионическое море;Ла-Манш:Северо-Восточная Атлантика,Северное море;Эресунн:Каттегат,Балтийское море;Баб-эль-Мандебский пролив:Красное море,Аденский залив;Малаккский пролив:Андаманское море,Южно-Китайское море;Тайваньский пролив:Восточно-Китайское море,Южно-Китайское море;Корейский пролив:Японское море,Восточно-Китайское море;Цугару:Японское море,Северо-Западная часть Тихого океана;Лаперуза:Японское море,Охотское море;Татарский пролив:Японское море,Охотское море;Гудзонов пролив:Гудзонов залив,Лабрадорское море;Девисов пролив:Баффинов залив,Лабрадорское море;Датский пролив:Гренландское море,Северная Атлантика;Магелланов пролив:Южная Атлантика,Юго-Восточная часть Тихого океана;пролив Дрейка:Юго-Восточная часть Тихого океана,Море Скоша;Мозамбикский пролив:Юго-Западная часть Индийского океана,Центральная часть Индийского океана;Торресов пролив:Коралловое море,Тиморское море;Бассов пролив:Тасманово море,Юго-Восточная часть Индийского океана;Зондский пролив:Яванское море,Юго-Восточная часть Индийского океана;Ломбокский пролив:Яванское море,Юго-Восточная часть Индийского океана".split(";").forEach(function(e){var p=e.split(":"),a=by[p[0]];if(a===undefined)return;p[1].split(",").forEach(function(n2){var b=by[n2];if(b===undefined)return;if(R[a].nb.indexOf(b)<0)R[a].nb.push(b);if(R[b].nb.indexOf(a)<0)R[b].nb.push(a)})})})();
-
-  document.getElementById("lb").innerHTML=bout;
 }
 setTimeout(function(){try{buildWater()}catch(e){note.textContent="Не удалось построить моря: "+e.message;note.hidden=false}},30);
 
