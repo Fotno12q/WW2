@@ -186,9 +186,9 @@ function buildWater(){
     var par=/Atlantic/i.test(en)?"Атлантический океан":/Pacific/i.test(en)?"Тихий океан":/Indian/i.test(en)?"Индийский океан":/Arctic|Barents|Greenland|Kara|Laptev|Chukchi|Beaufort|Baffin|Labrador|Hudson|Lincoln|White Sea/i.test(en)?"Северный Ледовитый океан":/Southern|Scotia|Weddell|Ross/i.test(en)?"Южный океан":"Мировой океан";
     R.push({n:name,t:t,en:en,par:par,id:slug,kind:t==="o"?"Океаническая зона":t==="s"?"Стратегический пролив":/Gulf|Bay/i.test(en)?"Залив":"Море",nb:[]});
     var hash=0;for(var z=0;z<en.length;z++)hash=(hash*31+en.charCodeAt(z))>>>0;
-    var hue=190+(hash%8)*5,sat=46+((hash>>>4)%4)*3,delta=(((hash>>>9)%5)-2)*1.2;
+    var hue=190+(hash%8)*5,sat=46+((hash>>>4)%4)*3;
     var shapeClass=t==="o"?"ocean":t==="s"?"strait":"sea";
-    out+='<path class="r w '+shapeClass+'" data-i="'+id+'" style="--wh:'+hue+';--wsat:'+sat+'%;--wdelta:'+delta+'%" d="'+path(rings)+'"/>';
+    out+='<path class="r w '+shapeClass+'" data-i="'+id+'" style="--wh:'+hue+';--wsat:'+sat+'%" d="'+path(rings)+'"/>';
   });
   document.getElementById("lw").innerHTML=out;
 }
