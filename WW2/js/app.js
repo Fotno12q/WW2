@@ -226,13 +226,11 @@ function chaikin(r){
   return o;
 }
 function buildWater(){
-  // Морские полигоны взяты из IHO Sea Areas (Marine Regions), а не генерируются
-  // из набора случайно распределённых точек. Соседние моря имеют общие реальные границы.
-  fetch("data/oceans-seas.geo.json").then(function(r){
-    if(!r.ok)throw new Error("HTTP "+r.status);
-    return r.json();
-  }).then(function(fc){
-    var ru={
+  // Load local GeoJSON from a sibling JavaScript file. This also works when
+  // index.html is opened directly from disk (file://), where fetch() is blocked.
+  var fc=window.WW2_SEAS;
+  if(!fc||!fc.features)throw new Error("Файл data/oceans-seas-data.js не найден. Проверьте, что папка data находится рядом с index.html.");
+  var ru={
       "Rio de La Plata":"Ла-Плата","Bass Strait":"Бассов пролив","Great Australian Bight":"Большой Австралийский залив",
       "Tasman Sea":"Тасманово море","Mozambique Channel":"Мозамбикский пролив","Savu Sea":"Море Саву",
       "Timor Sea":"Тиморское море","Bali Sea":"Балийское море","Coral Sea":"Коралловое море","Flores Sea":"Море Флорес",
@@ -269,30 +267,27 @@ function buildWater(){
       "Kara Sea":"Карское море","Laptev Sea":"Море Лаптевых","Kattegat":"Каттегат","Laccadive Sea":"Лаккадивское море",
       "Skagerrak":"Скагеррак","Norwegian Sea":"Норвежское море","Ligurian Sea":"Лигурийское море","Gulf of Guinea":"Гвинейский залив"
     };
-    var out="";
-    fc.features.forEach(function(ft){
-      if(!ft.geometry)return;
-      var polys=ft.geometry.type==="Polygon"?[ft.geometry.coordinates]:ft.geometry.coordinates;
-      var rings=[];
-      polys.forEach(function(poly){
-        poly.forEach(function(ring){
-          rings180([ring]).forEach(function(x){rings.push(x)});
-        });
+
+  var out="";
+  fc.features.forEach(function(ft){
+    if(!ft.geometry)return;
+    var polys=ft.geometry.type==="Polygon"?[ft.geometry.coordinates]:ft.geometry.coordinates;
+    var rings=[];
+    polys.forEach(function(poly){
+      poly.forEach(function(ring){
+        rings180([ring]).forEach(function(x){rings.push(x)});
       });
-      if(!rings.length)return;
-      var en=ft.properties.NAME||"Unnamed sea",name=ru[en]||en;
-      var low=en.toLowerCase(),t=/(ocean)$/.test(low)?"o":/(strait|channel|passage)$/.test(low)?"s":"m";
-      var id=R.length,slug="sz_"+en.toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");
-      var par=/Atlantic/i.test(en)?"Атлантический океан":/Pacific/i.test(en)?"Тихий океан":/Indian/i.test(en)?"Индийский океан":/Arctic|Barents|Greenland|Kara|Laptev|Chukchi|Beaufort|Baffin|Labrador|Hudson|Lincoln|White Sea/i.test(en)?"Северный Ледовитый океан":/Southern|Scotia|Weddell|Ross/i.test(en)?"Южный океан":"Мировой океан";
-      R.push({n:name,t:t,en:en,par:par,id:slug,kind:t==="o"?"Океаническая зона":t==="s"?"Стратегический пролив":/Gulf|Bay/i.test(en)?"Залив":"Море",nb:[]});
-      var shade=((R.length%7)-3)*2;
-      out+='<path class="r w" data-i="'+id+'" style="--c:hsl(205 52% calc(var(--wl) + '+shade+'%))" d="'+path(rings)+'"/>';
     });
-    document.getElementById("lw").innerHTML=out;
-  }).catch(function(e){
-    note.textContent="Не удалось загрузить географические границы морей: "+e.message;
-    note.hidden=false;
+    if(!rings.length)return;
+    var en=ft.properties.NAME||"Unnamed sea",name=ru[en]||en;
+    var low=en.toLowerCase(),t=/(ocean)$/.test(low)?"o":/(strait|channel|passage)$/.test(low)?"s":"m";
+    var id=R.length,slug="sz_"+en.toLowerCase().replace(/[^a-z0-9]+/g,"_").replace(/^_|_$/g,"");
+    var par=/Atlantic/i.test(en)?"Атлантический океан":/Pacific/i.test(en)?"Тихий океан":/Indian/i.test(en)?"Индийский океан":/Arctic|Barents|Greenland|Kara|Laptev|Chukchi|Beaufort|Baffin|Labrador|Hudson|Lincoln|White Sea/i.test(en)?"Северный Ледовитый океан":/Southern|Scotia|Weddell|Ross/i.test(en)?"Южный океан":"Мировой океан";
+    R.push({n:name,t:t,en:en,par:par,id:slug,kind:t==="o"?"Океаническая зона":t==="s"?"Стратегический пролив":/Gulf|Bay/i.test(en)?"Залив":"Море",nb:[]});
+    var shade=((R.length%7)-3)*2;
+    out+='<path class="r w" data-i="'+id+'" style="--c:hsl(205 52% calc(var(--wl) + '+shade+'%))" d="'+path(rings)+'"/>';
   });
+  document.getElementById("lw").innerHTML=out;
 }
 setTimeout(function(){try{buildWater()}catch(e){note.textContent="Не удалось построить моря: "+e.message;note.hidden=false}},30);
 
