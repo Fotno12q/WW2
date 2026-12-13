@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WW2</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<svg id="map" role="img" aria-label="WW2"><defs><clipPath id="cp"><rect x="-180" y="-90" width="360" height="180"/></clipPath></defs><g id="vp" clip-path="url(#cp)"><g id="lw"></g><g id="lb"></g><g id="lc"></g><g id="lk" style="display:none"></g><g id="lo" style="display:none"></g><g id="ls"></g></g></svg>
+<p id="hint" class="ui">Нажмите на страну или морскую зону. Двумя пальцами меняйте масштаб.</p>
+<p id="note" class="ui" hidden></p>
+<div id="zoom" class="ui"><button id="zi" aria-label="Приблизить">+</button><button id="zo" aria-label="Отдалить">−</button><button id="zr" aria-label="Показать весь мир">⌂</button></div>
+<div id="card" class="ui" hidden><i id="sw"></i><div><b id="cn"></b><span id="ct"></span></div><button id="cx" aria-label="Закрыть">×</button></div>
+<div id="mode" class="ui" role="group" aria-label="Отображение территорий"><button data-m="c" aria-pressed="true">Страны</button><button data-m="k" aria-pressed="false">Города</button></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/3.5.3/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/1.6.9/topojson.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/datamaps/0.5.9/datamaps.all.min.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
