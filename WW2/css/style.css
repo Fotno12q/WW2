@@ -8,6 +8,9 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:14px/1
 #map:active{cursor:grabbing}
 .r{vector-effect:non-scaling-stroke;stroke-linejoin:round;fill-rule:evenodd;transition:opacity .15s}
 .l{fill:hsl(var(--h) 55% calc(var(--ll) + var(--d)));stroke:var(--line);stroke-width:.7px}
+/* В режиме морей суша остаётся ориентиром, но не перехватывает выбор морских зон. */
+.water-mode #lc{opacity:.18;pointer-events:none}
+.water-mode #lw,.water-mode #lb{opacity:1}
 .w{--c:hsl(205 55% var(--wl));fill:var(--c);stroke:var(--c);stroke-width:1px}
 .wb{fill:hsl(205 55% var(--wl));pointer-events:none}
 .has .wb{fill:hsl(205 18% var(--wl))}
